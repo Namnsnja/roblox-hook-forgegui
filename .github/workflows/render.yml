@@ -38,10 +38,6 @@ jobs:
         run: |
           if [ -f mix.wav ]; then
             echo "using committed mix.wav"
-            python3 - <<'PY'
-import json, os
-print("timing.json present:", os.path.exists("timing.json"))
-PY
           else
             python3 make_voice.py
           fi
