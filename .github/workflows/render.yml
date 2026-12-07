@@ -62,7 +62,8 @@ jobs:
             -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames \
             -show_entries format=duration,size -of default=nw=1 final.mp4
           node film-render.js board
-          ls -la stills board
+          cp board/sheet.jpg final_sheet.jpg
+          ls -la stills board final_sheet.jpg
 
       - name: Upload preview
         uses: actions/upload-artifact@v4
