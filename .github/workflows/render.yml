@@ -1,0 +1,91 @@
+name: hook-render
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  hook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install python + TTS
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install edge-tts
+
+      - name: Install node deps
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium (headless WebGL)
+        run: npx playwright install --with-deps chromium
+
+      - name: Voice-over
+        run: |
+          if [ -f mix.wav ]; then
+            echo "using committed mix.wav"
+            python3 - <<'PY'
+import json, os
+print("timing.json present:", os.path.exists("timing.json"))
+PY
+          else
+            python3 make_voice.py
+          fi
+
+      - name: Build data.js (envelope + beats)
+        run: node make_data.js
+
+      - name: Concatenate film.js
+        run: node build.js
+
+      - name: Smoke stills
+        run: node film-render.js still 0.5 2.5 5.5 7.2
+
+      - name: Render hook
+        env:
+          WORKERS: 4
+        run: node film-render.js all
+
+      - name: Probe + contact sheet
+        run: |
+          ffprobe -v error -select_streams v:0 -count_frames \
+            -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames \
+            -show_entries format=duration,size -of default=nw=1 final.mp4
+          node film-render.js board
+          ls -la stills board
+
+      - name: Upload preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: hook-preview
+          path: |
+            final.mp4
+            final_sheet.jpg
+            stills/*.jpg
+            board/*.jpg
+          if-no-files-found: warn
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hook-${{ github.run_number }}
+          name: Hook ${{ github.run_number }}
+          body: "Automated cloud render — ${{ github.run_number }}"
+          files: |
+            final.mp4
+            final_sheet.jpg
+          fail_on_unmatched_files: true
