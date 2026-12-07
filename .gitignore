@@ -1,0 +1,14 @@
+node_modules/
+parts/
+stills/
+board/
+checks/
+lines/
+film.js
+data.js
+timing.json
+mix.wav
+mix.m4a
+voice_raw.wav
+final.mp4
+final_sheet.jpg

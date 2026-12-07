@@ -1,0 +1,10 @@
+{
+  "name": "roblox-hook-forgegui",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "still": "node build.js && node film-render.js still 0.5 2.5 5.5 7.2",
+    "render": "node film-render.js all"
+  },
+  "dependencies": { "three": "0.170.0", "playwright": "1.63.0", "@fontsource/inter": "5.1.0" }
+}
